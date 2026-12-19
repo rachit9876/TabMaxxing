@@ -391,10 +391,11 @@
         }
       }
 
+      const mode = typeof state.adBlockMode === 'number' ? state.adBlockMode : (state.adBlockEnabled ? 1 : 0);
+      updateAdBlockModeUI(mode);
+
       if (!isTabScoped) {
         Object.keys(state).forEach(key => updateSubUI(key, state[key]));
-        const mode = typeof state.adBlockMode === 'number' ? state.adBlockMode : (state.adBlockEnabled ? 1 : 0);
-        updateAdBlockModeUI(mode);
       }
     });
 

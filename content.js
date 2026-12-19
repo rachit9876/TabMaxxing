@@ -45,13 +45,13 @@
     } catch (_) {}
   });
 
-  const IMG_SELECTORS = 'img, picture, canvas, svg image, object[type^="image"], embed[type^="image"], [role="img"], [data-mb-media="img"], [style*="background-image"], [style*="url("], [data-mb-media="bg"], [data-mb-media="pseudo"]';
-  const BG_SELECTORS = '[style*="background-image"], [style*="url("], [data-mb-media="bg"], [data-mb-media="pseudo"]';
+  const IMG_SELECTORS = 'img, picture, canvas, svg image, object[type^="image"], embed[type^="image"], [role="img"], [data-mb-media="img"], [style*="background-image"], [data-mb-media="bg"], [data-mb-media="pseudo"]';
+  const BG_SELECTORS = '[style*="background-image"], [data-mb-media="bg"], [data-mb-media="pseudo"]';
   const VID_SELECTORS = 'video, iframe[src*="youtube"], iframe[src*="vimeo"], iframe[src*="dailymotion"], iframe[src*="twitch"], iframe[src*="tiktok"], iframe[src*="facebook"], iframe[src*="instagram"], iframe[src*="twitter"], iframe[src*="x.com"], object[type^="video"], embed[type^="video"], [data-mb-media="vid"]';
   
   const prefix = (parent, selectors) => selectors.split(',').map(s => `${parent} ${s.trim()}`).join(', ');
 
-  const PIXELATE_SVG = `<svg id="__mb_svg_filters__" width="0" height="0" style="position:absolute;z-index:-1;"><filter id="mb-pixelate-filter"><feGaussianBlur stdDeviation="6" result="blur" /><feComponentTransfer in="blur" result="discrete"><feFuncR type="discrete" tableValues="0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1"/><feFuncG type="discrete" tableValues="0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1"/><feFuncB type="discrete" tableValues="0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1"/></feComponentTransfer></filter></svg>`;
+  const PIXELATE_SVG = `<svg width="0" height="0" style="position:absolute;z-index:-1;"><filter id="mb-pixelate-filter"><feGaussianBlur id="mb-pixelate-blur" stdDeviation="6" result="blur" /><feComponentTransfer in="blur" result="discrete"><feFuncR type="discrete" tableValues="0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1"/><feFuncG type="discrete" tableValues="0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1"/><feFuncB type="discrete" tableValues="0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1"/></feComponentTransfer></filter></svg>`;
 
   const DARK_MODE_CSS = `
     html[data-mb-darkmode="true"] {
@@ -65,12 +65,12 @@
     ${prefix('html[data-mb-darkmode="true"]', IMG_SELECTORS)},
     ${prefix('html[data-mb-darkmode="true"]', VID_SELECTORS)},
     ${prefix('html[data-mb-darkmode="true"]', BG_SELECTORS)} {
-      filter: var(--mb-media-filter, invert(1) hue-rotate(180deg)) !important;
+      filter: var(--mb-blur-filter) grayscale(var(--mb-grayscale)) invert(1) hue-rotate(180deg) !important;
     }
     /* When Media Invert feature is explicitly enabled on images/videos in dark mode */
     ${prefix('html[data-mb-darkmode="true"]:root[data-mb-target-img="true"][data-mb-invert="true"]', IMG_SELECTORS)},
     ${prefix('html[data-mb-darkmode="true"]:root[data-mb-target-vid="true"][data-mb-invert="true"]', VID_SELECTORS)} {
-      filter: var(--mb-media-filter, none) !important;
+      filter: var(--mb-blur-filter) grayscale(var(--mb-grayscale)) !important;
     }
   `;
 
@@ -109,20 +109,23 @@
     ${prefix(':root[data-mb-ready="true"][data-mb-filter-active="true"][data-mb-target-vid="true"]', VID_SELECTORS)} {
       transition: filter 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease !important;
     }
-    ${prefix(':root[data-mb-target-vid="true"]', VID_SELECTORS)} {
+    ${prefix(':root[data-mb-filter-active="true"][data-mb-target-vid="true"]', VID_SELECTORS)} {
       transform: translateZ(0);
     }
-    ${prefix(':root[data-mb-target-img="true"][data-mb-hover="true"]', IMG_SELECTORS).split(',').map(s => `${s.trim()}:hover, ${s.trim()}.tabmax-hover-unveil`).join(', ')},
-    ${prefix(':root[data-mb-target-vid="true"][data-mb-hover="true"]', VID_SELECTORS).split(',').map(s => `${s.trim()}:hover, ${s.trim()}.tabmax-hover-unveil`).join(', ')} {
+    ${prefix(':root[data-mb-filter-active="true"][data-mb-target-img="true"][data-mb-hover="true"]', IMG_SELECTORS).split(',').map(s => `${s.trim()}:hover, ${s.trim()}.tabmax-hover-unveil`).join(', ')},
+    ${prefix(':root[data-mb-filter-active="true"][data-mb-target-vid="true"][data-mb-hover="true"]', VID_SELECTORS).split(',').map(s => `${s.trim()}:hover, ${s.trim()}.tabmax-hover-unveil`).join(', ')} {
       --mb-blur-filter: blur(0px) !important;
       --mb-grayscale: 0% !important;
       --mb-invert: 0 !important;
       --mb-hue: 0deg !important;
       --mb-opacity: 1 !important;
+    }
+    ${prefix('html:not([data-mb-darkmode="true"])[data-mb-filter-active="true"][data-mb-target-img="true"][data-mb-hover="true"]', IMG_SELECTORS).split(',').map(s => `${s.trim()}:hover, ${s.trim()}.tabmax-hover-unveil`).join(', ')},
+    ${prefix('html:not([data-mb-darkmode="true"])[data-mb-filter-active="true"][data-mb-target-vid="true"][data-mb-hover="true"]', VID_SELECTORS).split(',').map(s => `${s.trim()}:hover, ${s.trim()}.tabmax-hover-unveil`).join(', ')} {
       filter: none !important;
     }
-    ${prefix(':root[data-mb-target-img="true"][data-mb-hover="true"]', IMG_SELECTORS)},
-    ${prefix(':root[data-mb-target-vid="true"][data-mb-hover="true"]', VID_SELECTORS)} {
+    ${prefix(':root[data-mb-filter-active="true"][data-mb-target-img="true"][data-mb-hover="true"]', IMG_SELECTORS)},
+    ${prefix(':root[data-mb-filter-active="true"][data-mb-target-vid="true"][data-mb-hover="true"]', VID_SELECTORS)} {
       cursor: pointer !important;
     }
     ${prefix(':root[data-mb-target-img="true"][data-mb-block="true"]', 'img')} {
@@ -166,14 +169,20 @@
     ${DARK_MODE_CSS}
   `;
 
-  function injectMasterStyle() {
-    if (!document.getElementById("__mb_svg_filters__")) {
-      const svgContainer = document.createElement("div");
-      svgContainer.id = "__mb_svg_filters__";
-      svgContainer.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;z-index:-1;";
-      svgContainer.innerHTML = PIXELATE_SVG;
-      (document.body || document.documentElement).appendChild(svgContainer);
+  function ensureSvgFilters() {
+    if (document.getElementById("__mb_svg_filters__")) return;
+    if (!document.body) {
+      document.addEventListener("DOMContentLoaded", ensureSvgFilters, { once: true });
+      return;
     }
+    const svgContainer = document.createElement("div");
+    svgContainer.id = "__mb_svg_filters__";
+    svgContainer.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;z-index:-1;";
+    svgContainer.innerHTML = PIXELATE_SVG;
+    document.body.appendChild(svgContainer);
+  }
+
+  function injectMasterStyle() {
     if (!document.getElementById("__mediablock_master_style__")) {
       const style = document.createElement("style");
       style.id = "__mediablock_master_style__";
@@ -186,7 +195,7 @@
   // Like MediaDL, modern SPAs render images as background-image, inside shadow DOMs,
   // via canvas/svg, or hidden under transparent overlay wrappers (Instagram, Twitter, etc.).
   // This scanner tags elements with data-mb-media so CSS rules reliably catch them.
-  const SCAN_MEDIA_SEL = 'img, picture, video, canvas, svg image, [role="img"], [style*="background-image"], [style*="url("]';
+  const SCAN_MEDIA_SEL = 'img, picture, video, canvas, svg image, [role="img"], [style*="background-image"]';
   let scanScheduled = false;
 
   function scanAndTagMediaElements(root = document) {
@@ -273,7 +282,7 @@
   function initHoverUnveil() {
     document.addEventListener('mouseover', (e) => {
       const root = document.documentElement;
-      if (root.getAttribute('data-mb-hover') !== 'true') return;
+      if (root.getAttribute('data-mb-hover') !== 'true' || !root.hasAttribute('data-mb-filter-active')) return;
       let target = e.target.closest && e.target.closest('img, video, canvas, [data-mb-media]');
       if (!target && e.clientX !== undefined && e.clientY !== undefined) {
         const stack = document.elementsFromPoint(e.clientX, e.clientY);
@@ -823,6 +832,14 @@
     root.style.setProperty("--mb-blur-val", `${currentBlurVal}px`);
     root.setAttribute("data-mb-blur-mode", currentBlurMode);
     root.style.removeProperty("--mb-blur-filter");
+    if (currentBlurMode === "pixelate" && root.hasAttribute("data-mb-blur")) {
+      ensureSvgFilters();
+      const blurNode = document.getElementById("mb-pixelate-blur");
+      if (blurNode) {
+        const std = Math.max(1, Math.min(20, Number(currentBlurVal) / 4));
+        blurNode.setAttribute("stdDeviation", String(std));
+      }
+    }
   }
 
   let isTabScoped = false;

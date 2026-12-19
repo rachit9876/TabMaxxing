@@ -9,13 +9,16 @@
   window.__TABMAX_MEDIA_DL_LOADED = true;
 
   let isEnabled = false;
+  let isTabScoped = false;
 
   chrome.storage.local.get({ mediaDlEnabled: false }, (items) => {
-    isEnabled = Boolean(items.mediaDlEnabled);
+    if (!isTabScoped) {
+      isEnabled = Boolean(items.mediaDlEnabled);
+    }
   });
 
   chrome.storage.onChanged.addListener((changes, namespace) => {
-    if (namespace === "local" && changes.mediaDlEnabled !== undefined) {
+    if (namespace === "local" && changes.mediaDlEnabled !== undefined && !isTabScoped) {
       isEnabled = Boolean(changes.mediaDlEnabled.newValue);
       if (!isEnabled) hideToolbar();
     }
@@ -25,32 +28,27 @@
   let hoverTimer = null;
   let hideTimer = null;
   let shownToolbar = null;
-  const toolbars = new WeakMap();
+  let sharedToolbar = null;
 
   // Per-tab scoping ("THIS TAB" mode): content.js relays tab-scoped
   // mediaDlEnabled updates through this event because chrome.storage only
   // holds the global value.
   window.addEventListener("__tabmax_mediadl_state", (e) => {
+    isTabScoped = true;
     isEnabled = Boolean(e.detail);
     if (!isEnabled) hideToolbar();
   });
 
-  // Ensure layer is attached once document.body or documentElement is ready
+  // Lazily attach the overlay layer only to document.body (never directly to
+  // <html> at document_start, which breaks React/Next.js SSR hydration).
   const layer = document.createElement("div");
   layer.className = "tabmax-dl-layer";
   layer.setAttribute("aria-hidden", "true");
 
   function attachLayer() {
-    if (!layer.isConnected) {
-      const root = document.body || document.documentElement;
-      if (root) root.appendChild(layer);
+    if (!layer.isConnected && document.body) {
+      document.body.appendChild(layer);
     }
-  }
-
-  if (document.body || document.documentElement) {
-    attachLayer();
-  } else {
-    document.addEventListener("DOMContentLoaded", attachLayer);
   }
 
   const shadowRoot = layer.attachShadow({ mode: "open" });
@@ -165,16 +163,15 @@
   }
 
   function toolbarFor(el) {
-    let tb = toolbars.get(el);
-    if (!tb || !tb.isConnected) {
-      tb = createToolbar(el);
-      toolbars.set(el, tb);
+    if (!sharedToolbar || !sharedToolbar.isConnected) {
+      sharedToolbar = createToolbar(el);
     }
-    return tb;
+    sharedToolbar._target = el;
+    return sharedToolbar;
   }
 
   function showToolbar(el) {
-    if (!isEnabled) return;
+    if (!isEnabled || !document.body) return;
     const rect = el.getBoundingClientRect();
     if (rect.width < 50 || rect.height < 50) return;
 
@@ -194,9 +191,9 @@
     let top = rect.top + window.scrollY - originY + (rect.height * 0.75) - (tb.offsetHeight / 2);
     let left = rect.left + window.scrollX - originX + (rect.width / 2) - (tb.offsetWidth / 2);
 
-    const viewTop = window.scrollY + 10;
+    const viewTop = window.scrollY + 10 - originY;
     if (top < viewTop) top = viewTop;
-    const maxTop = window.scrollY + window.innerHeight - tb.offsetHeight - 10;
+    const maxTop = window.scrollY + window.innerHeight - tb.offsetHeight - 10 - originY;
     if (top > maxTop) top = Math.max(viewTop, maxTop);
     left = Math.max(window.scrollX + 8 - originX, Math.min(window.scrollX + window.innerWidth - tb.offsetWidth - 8 - originX, left));
 
