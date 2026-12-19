@@ -100,13 +100,13 @@
     :root[data-mb-block="true"] {
       --mb-opacity: 0;
     }
-    ${prefix(':root[data-mb-target-img="true"]', IMG_SELECTORS)},
-    ${prefix(':root[data-mb-target-vid="true"]', VID_SELECTORS)} {
+    ${prefix(':root[data-mb-filter-active="true"][data-mb-target-img="true"]', IMG_SELECTORS)},
+    ${prefix(':root[data-mb-filter-active="true"][data-mb-target-vid="true"]', VID_SELECTORS)} {
       filter: var(--mb-media-filter) !important;
       opacity: var(--mb-opacity) !important;
     }
-    ${prefix(':root[data-mb-ready="true"][data-mb-target-img="true"]', IMG_SELECTORS)},
-    ${prefix(':root[data-mb-ready="true"][data-mb-target-vid="true"]', VID_SELECTORS)} {
+    ${prefix(':root[data-mb-ready="true"][data-mb-filter-active="true"][data-mb-target-img="true"]', IMG_SELECTORS)},
+    ${prefix(':root[data-mb-ready="true"][data-mb-filter-active="true"][data-mb-target-vid="true"]', VID_SELECTORS)} {
       transition: filter 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease !important;
     }
     ${prefix(':root[data-mb-target-vid="true"]', VID_SELECTORS)} {
@@ -232,6 +232,13 @@
   }
 
   function syncMediaObserver() {
+    const r = document.documentElement;
+    const hasMediaFilter = r.hasAttribute('data-mb-blur') ||
+                           r.hasAttribute('data-mb-invert') ||
+                           r.hasAttribute('data-mb-uniform') ||
+                           r.hasAttribute('data-mb-block');
+    r.toggleAttribute('data-mb-filter-active', hasMediaFilter);
+
     if (!isAnyVisualFilterActive()) {
       if (mediaObserver) {
         mediaObserver.disconnect();
