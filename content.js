@@ -246,7 +246,11 @@
                            r.hasAttribute('data-mb-invert') ||
                            r.hasAttribute('data-mb-uniform') ||
                            r.hasAttribute('data-mb-block');
-    r.toggleAttribute('data-mb-filter-active', hasMediaFilter);
+    if (hasMediaFilter) {
+      r.setAttribute('data-mb-filter-active', 'true');
+    } else {
+      r.removeAttribute('data-mb-filter-active');
+    }
 
     if (!isAnyVisualFilterActive()) {
       if (mediaObserver) {
@@ -322,7 +326,11 @@
 
   function toggleForceRightClick(enabled) {
     isForceRightClickOn = Boolean(enabled);
-    document.documentElement.toggleAttribute("data-mb-frc", isForceRightClickOn);
+    if (isForceRightClickOn) {
+      document.documentElement.setAttribute("data-mb-frc", "true");
+    } else {
+      document.documentElement.removeAttribute("data-mb-frc");
+    }
     if (isForceRightClickOn) {
       try {
         document.oncontextmenu = null;
