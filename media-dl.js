@@ -34,8 +34,13 @@
   // mediaDlEnabled updates through this event because chrome.storage only
   // holds the global value.
   window.addEventListener("__tabmax_mediadl_state", (e) => {
-    isTabScoped = true;
-    isEnabled = Boolean(e.detail);
+    const detail = e.detail;
+    if (detail && typeof detail === "object") {
+      isTabScoped = Boolean(detail.scoped);
+      isEnabled = Boolean(detail.enabled);
+    } else {
+      isEnabled = Boolean(detail);
+    }
     if (!isEnabled) hideToolbar();
   });
 
@@ -44,11 +49,18 @@
   const layer = document.createElement("div");
   layer.className = "tabmax-dl-layer";
   layer.setAttribute("aria-hidden", "true");
+  layer.style.cssText = "position:absolute;top:0;left:0;width:0;height:0;pointer-events:none;z-index:2147483640;";
 
   function attachLayer() {
     if (!layer.isConnected && document.body) {
       document.body.appendChild(layer);
     }
+  }
+
+  if (document.body) {
+    attachLayer();
+  } else {
+    document.addEventListener("DOMContentLoaded", attachLayer, { once: true });
   }
 
   const shadowRoot = layer.attachShadow({ mode: "open" });

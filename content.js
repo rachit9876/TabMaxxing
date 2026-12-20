@@ -65,6 +65,11 @@
     ${prefix('html[data-mb-darkmode="true"]', IMG_SELECTORS)},
     ${prefix('html[data-mb-darkmode="true"]', VID_SELECTORS)},
     ${prefix('html[data-mb-darkmode="true"]', BG_SELECTORS)} {
+      filter: invert(1) hue-rotate(180deg) !important;
+    }
+    /* Apply blur/grayscale in dark mode only when target toggle is enabled */
+    ${prefix('html[data-mb-darkmode="true"]:root[data-mb-filter-active="true"][data-mb-target-img="true"]', IMG_SELECTORS)},
+    ${prefix('html[data-mb-darkmode="true"]:root[data-mb-filter-active="true"][data-mb-target-vid="true"]', VID_SELECTORS)} {
       filter: var(--mb-blur-filter) grayscale(var(--mb-grayscale)) invert(1) hue-rotate(180deg) !important;
     }
     /* When Media Invert feature is explicitly enabled on images/videos in dark mode */
@@ -170,16 +175,23 @@
   `;
 
   function ensureSvgFilters() {
-    if (document.getElementById("__mb_svg_filters__")) return;
-    if (!document.body) {
-      document.addEventListener("DOMContentLoaded", ensureSvgFilters, { once: true });
-      return;
+    let svgContainer = document.getElementById("__mb_svg_filters__");
+    if (!svgContainer) {
+      if (!document.body) {
+        document.addEventListener("DOMContentLoaded", ensureSvgFilters, { once: true });
+        return;
+      }
+      svgContainer = document.createElement("div");
+      svgContainer.id = "__mb_svg_filters__";
+      svgContainer.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;z-index:-1;";
+      svgContainer.innerHTML = PIXELATE_SVG;
+      document.body.appendChild(svgContainer);
     }
-    const svgContainer = document.createElement("div");
-    svgContainer.id = "__mb_svg_filters__";
-    svgContainer.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;z-index:-1;";
-    svgContainer.innerHTML = PIXELATE_SVG;
-    document.body.appendChild(svgContainer);
+    const blurNode = document.getElementById("mb-pixelate-blur");
+    if (blurNode) {
+      const std = Math.max(1, Math.min(20, Number(currentBlurVal) / 4));
+      blurNode.setAttribute("stdDeviation", String(std));
+    }
   }
 
   function injectMasterStyle() {
@@ -876,7 +888,7 @@
     // state; relay scoped updates (and global resyncs) to it via a DOM event,
     // since chrome.storage only carries the global value.
     else if (key === "mediaDlEnabled") {
-      try { window.dispatchEvent(new CustomEvent("__tabmax_mediadl_state", { detail: Boolean(value) })); } catch (_) {}
+      try { window.dispatchEvent(new CustomEvent("__tabmax_mediadl_state", { detail: { enabled: Boolean(value), scoped: isTabScoped } })); } catch (_) {}
     }
     // NOTE: adBlockMode / cosmetic filtering is fully self-managed by
     // js/adblock/adblock-cosmetic.js, which reads the same storage directly.
